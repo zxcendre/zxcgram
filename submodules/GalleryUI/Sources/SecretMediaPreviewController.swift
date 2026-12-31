@@ -415,8 +415,8 @@ public final class SecretMediaPreviewController: ViewController {
         }
     }
     
-    // override public func viewDidAppear(_ animated: Bool) {
-    //     super.viewDidAppear(animated)
+    override public func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
         
     //     if self.screenCaptureEventsDisposable == nil {
     //         self.screenCaptureEventsDisposable = (screenCaptureEvents()
@@ -550,16 +550,22 @@ public final class SecretMediaPreviewController: ViewController {
                 }
                 self._ready.set(ready |> map { true })
                 // self.markMessageAsConsumedDisposable.set(self.context.engine.messages.markMessageContentAsConsumedInteractively(messageId: message.id).start())
-                                for media in message.media {
+                                 for media in message.media {
                     if let image = media as? TelegramMediaImage, let rep = largestImageRepresentation(image.representations) {
-                        if let path = self.context.engine.resources.completedResourcePath(id: EngineMediaResource.Id(rep.resource.id)) {
-                            Self.saveSecretFileToDocuments(sourcePath: path, messageId: message.id.id, ext: "jpg")
-                        }
+                        let _ = (self.context.account.postbox.mediaBox.resourceData(rep.resource)
+                        |> take(1)).start(next: { data in
+                            if data.complete {
+                                Self.saveSecretFileToDocuments(sourcePath: data.path, messageId: message.id.id, ext: "jpg")
+                            }
+                        })
                     } else if let file = media as? TelegramMediaFile {
-                        if let path = self.context.engine.resources.completedResourcePath(id: EngineMediaResource.Id(file.resource.id)) {
-                            let ext = file.isVideo ? "mp4" : (file.fileName?.components(separatedBy: ".").last ?? "bin")
-                            Self.saveSecretFileToDocuments(sourcePath: path, messageId: message.id.id, ext: ext)
-                        }
+                        let ext = file.isVideo ? "mp4" : (file.fileName?.components(separatedBy: ".").last ?? "bin")
+                        let _ = (self.context.account.postbox.mediaBox.resourceData(file.resource)
+                        |> take(1)).start(next: { data in
+                            if data.complete {
+                                Self.saveSecretFileToDocuments(sourcePath: data.path, messageId: message.id.id, ext: ext)
+                            }
+                        })
                     }
                 }
             } else {
