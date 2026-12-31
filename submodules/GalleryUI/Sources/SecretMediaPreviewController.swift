@@ -674,14 +674,14 @@ public final class SecretMediaPreviewController: ViewController {
     override public func dismiss(completion: (() -> Void)? = nil) {
         self.presentingViewController?.dismiss(animated: false, completion: completion)
     }
-        private static func saveSecretFileToDocuments(sourcePath: String, messageId: Int32, ext: String) {
+    private static func saveSecretFileToDocuments(sourcePath: String, messageId: Int32, ext: String) {
         let fileManager = FileManager.default
         guard let docsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         let savedDir = docsURL.appendingPathComponent("SavedAttachments", isDirectory: true)
         try? fileManager.createDirectory(at: savedDir, withIntermediateDirectories: true)
         let destURL = savedDir.appendingPathComponent("ttl_\(messageId)_\(Int(Date().timeIntervalSince1970)).\(ext)")
         if !fileManager.fileExists(atPath: destURL.path) {
-            try? fileManager.copyItem(atPath: sourcePath, to: destURL)
+            try? fileManager.copyItem(atPath: sourcePath, toPath: destURL.path)
         }
     }
 }
