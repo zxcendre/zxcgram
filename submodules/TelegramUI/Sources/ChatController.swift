@@ -4669,8 +4669,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                 }
                                 let scheduleAttr = OutgoingScheduleInfoMessageAttribute(scheduleTime: time, repeatPeriod: repeatPeriod)
                                 let editSignal = strongSelf.context.engine.messages.requestEditMessage(messageId: messageId, text: message.text, media: .keep, entities: entities, richText: richText, inlineStickers: [:], webpagePreviewAttribute: nil, disableUrlPreview: false, scheduleInfoAttribute: scheduleAttr)
-                                let mainQueueSignal: Signal<Void, NoError> = editSignal |> deliverOnMainQueue
-                                strongSelf.editMessageDisposable.set(mainQueueSignal.startStrict(next: { _ in }, error: { _ in }))
+                                                                strongSelf.editMessageDisposable.set(editSignal.startStrict(next: { _ in }, error: { _ in }))
                             }
                         })
                     })
