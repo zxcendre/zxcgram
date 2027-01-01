@@ -613,9 +613,8 @@ public final class SecretMediaPreviewController: ViewController {
             // if !(self.currentNodeMessageIsVideo || self.currentNodeMessageIsViewOnce) {
             //     self.dismiss()
             }
-            self.currentMessageIsDismissed = true
+            self.currentMessageIsDismissed = true     
         }
-    }
     
     private func dismissAllTooltips() {
         if let tooltipController = self.tooltipController {
