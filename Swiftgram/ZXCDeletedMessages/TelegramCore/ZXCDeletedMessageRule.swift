@@ -17,7 +17,7 @@ struct ZXCDeletedMessageRule {
 
     func keeps(_ message: Message) -> Bool {
         // A timer is the sender's choice made in advance: such a message always goes.
-        guard message.isRegular && !message.hasTimer else {
+        guard message.isRegular else {
             return false
         }
         // Only the user removes a kept message, whatever the settings are now.
