@@ -11625,7 +11625,7 @@ extension ChatControllerImpl {
             }
         })
     }
-        private func rescheduleEditedMessage(messageId: MessageId, message: Message, entities: [MessageTextEntity], richText: TextWithEntities?, time: Int32, repeatPeriod: Int32?) {
+        private func rescheduleEditedMessage(messageId: MessageId, message: Message, entities: TextEntitiesMessageAttribute, richText: RichTextMessageAttribute?, time: Int32, repeatPeriod: Int32?) {
         let scheduleAttr = OutgoingScheduleInfoMessageAttribute(scheduleTime: time, repeatPeriod: repeatPeriod)
         let editSignal = self.context.engine.messages.requestEditMessage(
             messageId: messageId,
