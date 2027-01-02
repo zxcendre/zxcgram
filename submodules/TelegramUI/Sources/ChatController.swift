@@ -4667,9 +4667,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                         richText = attribute
                                     }
                                 }
-                                let scheduleAttr = OutgoingScheduleInfoMessageAttribute(scheduleTime: time, repeatPeriod: repeatPeriod)
-                                let editSignal = strongSelf.context.engine.messages.requestEditMessage(messageId: messageId, text: message.text, media: .keep, entities: entities, richText: richText, inlineStickers: [:], webpagePreviewAttribute: nil, disableUrlPreview: false, scheduleInfoAttribute: scheduleAttr)
-                                                                strongSelf.editMessageDisposable.set(editSignal.startStrict(next: { _ in }, error: { _ in }))
+                                strongSelf.rescheduleEditedMessage(messageId: messageId, message: message, entities: entities, richText: richText, time: time, repeatPeriod: repeatPeriod)
                             }
                         })
                     })
@@ -11626,5 +11624,20 @@ extension ChatControllerImpl {
                 self.present(UndoOverlayController(presentationData: self.presentationData, content: .info(title: nil, text: self.presentationData.strings.Wallet_Unavailable, timeout: nil, customUndoText: nil), action: { _ in return false }), in: .window(.root))
             }
         })
+    }
+        private func rescheduleEditedMessage(messageId: MessageId, message: Message, entities: [MessageTextEntity], richText: TextWithEntities?, time: Int32, repeatPeriod: Int32?) {
+        let scheduleAttr = OutgoingScheduleInfoMessageAttribute(scheduleTime: time, repeatPeriod: repeatPeriod)
+        let editSignal = self.context.engine.messages.requestEditMessage(
+            messageId: messageId,
+            text: message.text,
+            media: .keep,
+            entities: entities,
+            richText: richText,
+            inlineStickers: [:],
+            webpagePreviewAttribute: nil,
+            disableUrlPreview: false,
+            scheduleInfoAttribute: scheduleAttr
+        )
+        self.editMessageDisposable.set(editSignal.startStrict(next: { _ in }, error: { _ in }))
     }
 }
