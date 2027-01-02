@@ -4089,7 +4089,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
                 }
                 
-                if !canSendMessagesToChat(strongSelf.presentationInterfaceState) && (strongSelf.presentationInterfaceState.copyProtectionEnabled || message.false()) {
+                if !canSendMessagesToChat(strongSelf.presentationInterfaceState) && (strongSelf.presentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()) {
                     return .none
                 }
                 
@@ -4649,7 +4649,32 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 let _ = self.context.engine.messages.sendScheduledMessageNowInteractively(messageId: messageIds.first!).startStandalone()
             }
         }, editScheduledMessagesTime: { [weak self] messageIds in
-            self?.handleEditScheduledMessagesTime(messageIds: messageIds)
+            if let strongSelf = self, let messageId = messageIds.first {
+                let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
+                    let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId))
+                    |> deliverOnMainQueue).startStandalone(next: { [weak self] message in
+                        guard let strongSelf = self, let message = message else {
+                            return
+                        }
+                        strongSelf.presentScheduleTimePicker(selectedTime: message.timestamp, selectedRepeatPeriod: message._asMessage().scheduleRepeatPeriod, completion: { [weak self] time, repeatPeriod in
+                            if let strongSelf = self {
+                                var entities: TextEntitiesMessageAttribute?
+                                var richText: RichTextMessageAttribute?
+                                for attribute in message.attributes {
+                                    if let attribute = attribute as? TextEntitiesMessageAttribute {
+                                        entities = attribute
+                                    } else if let attribute = attribute as? RichTextMessageAttribute {
+                                        richText = attribute
+                                    }
+                                }
+                                strongSelf.editMessageDisposable.set((strongSelf.context.engine.messages.requestEditMessage(messageId: messageId, text: message.text, media: .keep, entities: entities, richText: richText, inlineStickers: [:], webpagePreviewAttribute: nil, disableUrlPreview: false, scheduleInfoAttribute: OutgoingScheduleInfoMessageAttribute(scheduleTime: time, repeatPeriod: repeatPeriod)) |> deliverOnMainQueue).startStrict(next: { result in
+                                }, error: { error in
+                                }))
+                            }
+                        })
+                    })
+                }, delay: true)
+            }
         }, performTextSelectionAction: { [weak self] message, canCopy, text, entities, action in
             guard let self else {
                 return
@@ -11601,48 +11626,5 @@ extension ChatControllerImpl {
                 self.present(UndoOverlayController(presentationData: self.presentationData, content: .info(title: nil, text: self.presentationData.strings.Wallet_Unavailable, timeout: nil, customUndoText: nil), action: { _ in return false }), in: .window(.root))
             }
         })
-    }
-    private func handleEditScheduledMessagesTime(messageIds: [MessageId]) {
-        guard let messageId = messageIds.first else {
-            return
-        }
-        let _ = self.presentVoiceMessageDiscardAlert(action: { [weak self] in
-            guard let strongSelf = self else {
-                return
-            }
-            let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] message in
-                guard let strongSelf = self, let message = message else {
-                    return
-                }
-                strongSelf.presentScheduleTimePicker(selectedTime: message.timestamp, selectedRepeatPeriod: message._asMessage().scheduleRepeatPeriod, completion: { [weak self] time, repeatPeriod in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    var entities: TextEntitiesMessageAttribute?
-                    var richText: RichTextMessageAttribute?
-                    for attribute in message.attributes {
-                        if let attribute = attribute as? TextEntitiesMessageAttribute {
-                            entities = attribute
-                        } else if let attribute = attribute as? RichTextMessageAttribute {
-                            richText = attribute
-                        }
-                    }
-                    let scheduleAttr = OutgoingScheduleInfoMessageAttribute(scheduleTime: time, repeatPeriod: repeatPeriod)
-                    let editSignal = strongSelf.context.engine.messages.requestEditMessage(
-                        messageId: messageId,
-                        text: message.text,
-                        media: .keep,
-                        entities: entities,
-                        richText: richText,
-                        inlineStickers: [:],
-                        webpagePreviewAttribute: nil,
-                        disableUrlPreview: false,
-                        scheduleInfoAttribute: scheduleAttr
-                    )
-                    strongSelf.editMessageDisposable.set((editSignal |> deliverOnMainQueue).startStrict(next: { _ in }, error: { _ in }))
-                })
-            })
-        }, delay: true)
     }
 }
